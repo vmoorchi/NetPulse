@@ -36,6 +36,37 @@ In Swagger UI, use **Try it out** and **Execute** for each request:
 2. Use `GET /devices` to list devices and `GET /devices/router-01` to read one. `GET /devices/summary` reports the total, online and offline counts, and sorted unique device types.
 3. Use `PATCH /devices/router-01/status` with `{"status": "offline"}` to update the device. `GET /alerts` then shows the offline alert.
 4. `GET /devices/router-01/probe` runs a **simulated** async probe; it does not change the device or alerts. `GET /health` returns `{"status": "ok"}`.
+5. `GET /analytics/devices` returns read-only device and alert analytics. It includes totals, counts by device type and status, alert counts for each registered device (including zero-alert devices), devices with repeated alerts, and the ten newest alerts. Its JSON response has this shape:
+
+   ```json
+   {
+     "total_devices": 1,
+     "online_devices": 1,
+     "offline_devices": 0,
+     "counts_by_device_type": [
+       {"device_type": "router", "count": 1},
+       {"device_type": "switch", "count": 0},
+       {"device_type": "server", "count": 0}
+     ],
+     "counts_by_status": [
+       {"status": "online", "count": 1},
+       {"status": "offline", "count": 0}
+     ],
+     "total_alerts": 1,
+     "alert_counts_per_device": [
+       {"device_id": "router-01", "name": "Main router", "alert_count": 1}
+     ],
+     "repeated_alert_devices": [],
+     "latest_alerts": [
+       {
+         "alert_id": 1,
+         "device_id": "router-01",
+         "message": "Device router-01 went offline.",
+         "timestamp": "2026-12-01T07:18:31Z"
+       }
+     ]
+   }
+   ```
 
 Registration requires `device_id`, a nonblank `name`, `device_type`, and `ip_address`. The `device_type` must be `router`, `switch`, or `server`; `ip_address` must be IPv4; and `status` is optional, defaulting to `online` (the only other allowed value is `offline`). Duplicate IDs return `409`, missing devices return `404`, and invalid input returns `422` with field-level validation details.
 
@@ -63,7 +94,7 @@ The demo creates its own temporary SQLite database and deletes only its sample d
 
 The HTTP routes call `DeviceService`, which uses the `DeviceRepository` protocol. The active `SQLAlchemyDeviceRepository` stores devices and alerts in SQLite; the in-memory implementation is retained for tests and comparison. Pydantic models define the API contracts, while ORM rows remain in the database layer.
 
-On startup, SQLAlchemy creates missing tables using `Base.metadata.create_all`. The SQLite URL is `sqlite:///./netpulse.db`, so the database location depends on the **working directory** used to launch Uvicorn. Restarting from the same directory preserves devices and alerts. This beginner lab has no migration framework; `create_all` does not migrate existing tables.
+On startup, SQLAlchemy creates missing tables using `Base.metadata.create_all`. It also creates the alert lookup indexes `ix_alerts_device_id` and `ix_alerts_timestamp_id` if they are missing. The SQLite URL is `sqlite:///./netpulse.db`, so the database location depends on the **working directory** used to launch Uvicorn. Restarting from the same directory preserves devices and alerts. This beginner lab has no migration framework; `create_all` does not migrate existing tables.
 
 Each request uses a function-scoped session. The session dependency commits once on successful completion, rolls back on an exception, and closes the session. A status change and its offline alert are staged in the same transaction, so a failed transaction persists neither. Repository methods do not commit.
 

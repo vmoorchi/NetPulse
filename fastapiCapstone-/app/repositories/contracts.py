@@ -1,6 +1,6 @@
 from typing import Protocol
 
-from app.models import AlertResponse, DeviceResponse, DeviceStatus, StatusUpdate
+from app.models import AlertResponse, DeviceAnalytics, DeviceResponse, DeviceStatus, StatusUpdate
 
 
 class DeviceRepository(Protocol):
@@ -17,3 +17,7 @@ class DeviceRepository(Protocol):
 	def save_alert(self, alert: AlertResponse) -> AlertResponse: ...
 
 	def list_alerts(self) -> list[AlertResponse]: ...
+
+
+class DeviceAnalyticsRepository(Protocol):
+	def get_device_analytics(self) -> DeviceAnalytics: ...

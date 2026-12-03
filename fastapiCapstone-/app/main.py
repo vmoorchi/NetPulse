@@ -11,7 +11,9 @@ from structlog.contextvars import bind_contextvars, clear_contextvars
 
 import app.db.models
 from app.db.database import Base, engine, get_session
+from app.db.models import AlertRow
 from app.logging_config import configure_logging, device_id_fingerprint
+from app.routes.analytics import router as analytics_router
 from app.routes.alerts import router as alerts_router
 from app.routes.devices import router as devices_router
 from app.routes.health import router as health_router
@@ -25,6 +27,8 @@ logger = structlog.get_logger("netpulse.http")
 async def lifespan(application: FastAPI) -> AsyncIterator[None]:
 	configure_logging()
 	Base.metadata.create_all(bind=engine)
+	for index in AlertRow.__table__.indexes:
+		index.create(bind=engine, checkfirst=True)
 	yield
 
 
@@ -98,4 +102,5 @@ async def device_not_found_handler(
 
 app.include_router(devices_router)
 app.include_router(alerts_router)
+app.include_router(analytics_router)
 app.include_router(health_router)

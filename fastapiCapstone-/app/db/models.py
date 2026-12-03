@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import DateTime, String, TypeDecorator
+from sqlalchemy import DateTime, Index, String, TypeDecorator
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TypeEngine
@@ -48,6 +48,10 @@ class DeviceRow(Base):
 
 class AlertRow(Base):
 	__tablename__ = "alerts"
+	__table_args__ = (
+		Index("ix_alerts_device_id", "device_id"),
+		Index("ix_alerts_timestamp_id", "timestamp", "id"),
+	)
 
 	id: Mapped[int] = mapped_column(primary_key=True)
 	device_id: Mapped[str] = mapped_column(String)

@@ -1,7 +1,6 @@
 from datetime import datetime
 from ipaddress import IPv4Address
-from typing import Annotated
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, StringConstraints
 
@@ -45,6 +44,41 @@ class DeviceSummary(BaseModel):
 	online_count: int
 	offline_count: int
 	device_types: list[DeviceType]
+
+
+class DeviceTypeCount(BaseModel):
+	device_type: DeviceType
+	count: int
+
+
+class DeviceStatusCount(BaseModel):
+	status: DeviceStatus
+	count: int
+
+
+class DeviceAlertCount(BaseModel):
+	device_id: str
+	name: str
+	alert_count: int
+
+
+class AnalyticsAlert(BaseModel):
+	alert_id: int
+	device_id: str
+	message: str
+	timestamp: datetime
+
+
+class DeviceAnalytics(BaseModel):
+	total_devices: int
+	online_devices: int
+	offline_devices: int
+	counts_by_device_type: list[DeviceTypeCount]
+	counts_by_status: list[DeviceStatusCount]
+	total_alerts: int
+	alert_counts_per_device: list[DeviceAlertCount]
+	repeated_alert_devices: list[DeviceAlertCount]
+	latest_alerts: list[AnalyticsAlert]
 
 
 class StatusUpdate(BaseModel):
