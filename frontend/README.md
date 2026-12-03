@@ -8,4 +8,4 @@ npm install
 npm run dev
 ```
 
-Open the URL printed by Vite. Its development server proxies `/api/devices` to the backend's `GET /devices` endpoint. The dashboard reads live data and does not modify devices. `npm run build` type-checks and builds the frontend; the Vite development proxy is not a production proxy.
+Open the URL printed by Vite. Its development server proxies `/api/devices` to the backend's `GET /devices` and `POST /devices` endpoints. Use **Add Device** to register a router, switch, or server with a device ID, name, IPv4 address, and initial status. Successful registration refreshes the inventory and summary cards. `npm run build` type-checks and builds the frontend; the Vite development proxy is not a production proxy.

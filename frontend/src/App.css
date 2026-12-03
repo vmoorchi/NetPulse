@@ -4,7 +4,7 @@
 .brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; color: white; background: #1c548f; font-size: 18px; }
 .topbar-label { color: #52657b; font-size: 14px; }
 .dashboard { max-width: 1200px; margin: auto; padding: 44px 24px 64px; }
-.page-heading { margin-bottom: 28px; }
+.page-heading { margin-bottom: 28px; display: flex; justify-content: space-between; align-items: flex-end; gap: 20px; }
 .eyebrow { color: #356493; font-size: 12px; font-weight: 700; letter-spacing: .1em; margin-bottom: 8px; }
 .page-heading h1 { font-size: clamp(28px, 4vw, 36px); letter-spacing: -.03em; margin-bottom: 8px; }
 .page-heading > p:last-child, .inventory-heading p { color: #52657b; line-height: 1.5; }
@@ -35,9 +35,37 @@ td { font-size: 14px; }
 .empty-state, .state-message { padding: 28px 24px; color: #52657b; }
 .empty-state { border-top: 1px solid #e6ecf3; }
 .state-message.error { color: #8e3f29; border-color: #e9c2b6; }
+.button { border: 1px solid transparent; border-radius: 7px; cursor: pointer; font: inherit; font-size: 14px; font-weight: 650; min-height: 42px; padding: 10px 16px; }
+.button:disabled { cursor: not-allowed; opacity: .65; }
+.button.primary { color: white; background: #1c548f; }
+.button.primary:hover:not(:disabled) { background: #164474; }
+.button.secondary { color: #34445a; background: white; border-color: #cbd5e1; }
+.button.secondary:hover:not(:disabled) { background: #f3f6fa; }
+.success-message { margin-bottom: 18px; padding: 13px 16px; border: 1px solid #a9dbc0; border-radius: 8px; color: #176640; background: #eaf7ef; }
+.dialog-backdrop { position: fixed; z-index: 10; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 24px; background: rgb(18 32 52 / 55%); }
+.registration-dialog { width: min(100%, 520px); padding: 28px; border: 1px solid #d5deeb; border-radius: 12px; background: white; box-shadow: 0 24px 70px rgb(14 35 61 / 24%); }
+.dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.dialog-heading h2 { color: #133b6f; font-size: 23px; }
+.dialog-heading .eyebrow { margin-bottom: 5px; }
+.icon-button { width: 36px; height: 36px; border: 0; border-radius: 7px; color: #52657b; background: transparent; cursor: pointer; font: inherit; font-size: 27px; line-height: 1; }
+.icon-button:hover:not(:disabled) { background: #f3f6fa; }
+.dialog-intro { margin-top: 12px; color: #52657b; line-height: 1.5; }
+.registration-form { display: grid; gap: 16px; margin-top: 22px; }
+.registration-form label { display: grid; gap: 7px; color: #34445a; font-size: 14px; font-weight: 600; }
+.registration-form input, .registration-form select { width: 100%; min-height: 43px; padding: 9px 11px; border: 1px solid #bdc9d8; border-radius: 6px; color: #17243a; background: white; font: inherit; font-size: 15px; }
+.registration-form input::placeholder { color: #8794a5; }
+.registration-form :disabled { cursor: not-allowed; opacity: .7; }
+.form-error { padding: 12px; border: 1px solid #e9c2b6; border-radius: 6px; color: #8e3f29; background: #fff7f4; line-height: 1.45; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 4px; }
 @media (max-width: 650px) {
   .dashboard { padding: 32px 16px; }
   .topbar-inner { padding: 16px; }
+  .page-heading { align-items: flex-start; flex-direction: column; }
+  .add-device-button { width: 100%; }
   .metrics { grid-template-columns: 1fr; gap: 12px; }
   .metric-card { padding: 18px; }
+  .dialog-backdrop { align-items: start; padding: 14px; }
+  .registration-dialog { margin: auto 0; padding: 22px; }
+  .form-actions { flex-direction: column-reverse; }
+  .form-actions .button { width: 100%; }
 }

@@ -1,61 +1,69 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
+import { createDevice, fetchDevices, type Device, type DeviceCreate } from './api'
+import DeviceRegistrationForm from './DeviceRegistrationForm'
 import './App.css'
-
-type Device = {
-  device_id: string
-  name: string
-  device_type: 'router' | 'switch' | 'server'
-  ip_address: string
-  status: 'online' | 'offline'
-}
 
 type DeviceState =
   | { kind: 'loading' }
   | { kind: 'error'; message: string }
   | { kind: 'loaded'; devices: Device[] }
 
-function isDevice(value: unknown): value is Device {
-  if (typeof value !== 'object' || value === null) return false
-  const device = value as Record<string, unknown>
-  return (
-    typeof device.device_id === 'string' &&
-    typeof device.name === 'string' &&
-    (device.device_type === 'router' ||
-      device.device_type === 'switch' ||
-      device.device_type === 'server') &&
-    typeof device.ip_address === 'string' &&
-    (device.status === 'online' || device.status === 'offline')
-  )
-}
-
 function App() {
   const [state, setState] = useState<DeviceState>({ kind: 'loading' })
+  const [registrationOpen, setRegistrationOpen] = useState(false)
+  const [submitting, setSubmitting] = useState(false)
+  const [registrationError, setRegistrationError] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
+
+  const refreshDevices = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const devices = await fetchDevices(signal)
+      setState({ kind: 'loaded', devices })
+      return true
+    } catch (error) {
+      if (!signal?.aborted) {
+        setState({
+          kind: 'error',
+          message: error instanceof Error ? error.message : 'An unexpected error occurred.',
+        })
+      }
+      return false
+    }
+  }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-
-    async function loadDevices() {
-      try {
-        const response = await fetch('/api/devices', { signal: controller.signal })
-        if (!response.ok) throw new Error(`Request failed (HTTP ${response.status}).`)
-        const data: unknown = await response.json()
-        if (!Array.isArray(data) || !data.every(isDevice)) {
-          throw new Error('The server returned an invalid device list.')
-        }
-        setState({ kind: 'loaded', devices: data })
-      } catch (error) {
+    void fetchDevices(controller.signal)
+      .then((devices) => setState({ kind: 'loaded', devices }))
+      .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setState({
             kind: 'error',
             message: error instanceof Error ? error.message : 'An unexpected error occurred.',
           })
         }
-      }
-    }
-
-    void loadDevices()
+      })
     return () => controller.abort()
   }, [])
+
+  async function handleRegister(device: DeviceCreate) {
+    setSubmitting(true)
+    setRegistrationError(null)
+    setSuccessMessage(null)
+    try {
+      const created = await createDevice(device)
+      setRegistrationOpen(false)
+      setSuccessMessage(`${created.name} was added successfully.`)
+      const refreshed = await refreshDevices()
+      if (!refreshed) {
+        setSuccessMessage(`${created.name} was added, but the inventory could not be refreshed.`)
+      }
+    } catch (error) {
+      setRegistrationError(error instanceof Error ? error.message : 'Unable to add this device.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
 
   const devices = state.kind === 'loaded' ? state.devices : []
   const onlineCount = devices.filter((device) => device.status === 'online').length
@@ -78,11 +86,26 @@ function App() {
       </header>
       <main className="dashboard">
         <div className="page-heading">
-          <p className="eyebrow">NETWORK MANAGEMENT</p>
-          <h1>Device dashboard</h1>
-          <p>Monitor your network devices and their current status.</p>
+          <div>
+            <p className="eyebrow">NETWORK MANAGEMENT</p>
+            <h1>Device dashboard</h1>
+            <p>Monitor your network devices and their current status.</p>
+          </div>
+          <button
+            className="button primary add-device-button"
+            type="button"
+            onClick={() => {
+              setRegistrationError(null)
+              setRegistrationOpen(true)
+            }}
+          >
+            Add Device
+          </button>
         </div>
 
+        {successMessage && (
+          <p className="success-message" role="status">{successMessage}</p>
+        )}
         {state.kind === 'loading' && (
           <div className="state-message" role="status">Loading devices...</div>
         )}
@@ -147,6 +170,19 @@ function App() {
           </>
         )}
       </main>
+      {registrationOpen && (
+        <DeviceRegistrationForm
+          submitting={submitting}
+          error={registrationError}
+          onClose={() => {
+            if (!submitting) {
+              setRegistrationOpen(false)
+              setRegistrationError(null)
+            }
+          }}
+          onSubmit={handleRegister}
+        />
+      )}
     </>
   )
 }
