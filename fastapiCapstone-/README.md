@@ -37,7 +37,7 @@ In Swagger UI, use **Try it out** and **Execute** for each request:
 3. Use `PATCH /devices/router-01/status` with `{"status": "offline"}` to update the device. `GET /alerts` then shows the offline alert.
 4. `GET /devices/router-01/probe` runs a **simulated** async probe; it does not change the device or alerts. `GET /health` returns `{"status": "ok"}`.
 
-The `device_type` must be `router`, `switch`, or `server`; `ip_address` must be IPv4; and `status` is `online` or `offline`, defaulting to `online`. Duplicate IDs return `409`, missing devices return `404`, and invalid input returns `422`.
+Registration requires `device_id`, a nonblank `name`, `device_type`, and `ip_address`. The `device_type` must be `router`, `switch`, or `server`; `ip_address` must be IPv4; and `status` is optional, defaulting to `online` (the only other allowed value is `offline`). Duplicate IDs return `409`, missing devices return `404`, and invalid input returns `422` with field-level validation details.
 
 `GET /devices` returns a JSON list sorted by `device_id`. Optional `status` and `device_type` filters combine with a case-insensitive `search` substring over the ID, name, and IP address. `limit` must be 1–100 and `offset` must be nonnegative. Without either pagination parameter all matches are returned; with only `offset`, the default page size is 50.
 

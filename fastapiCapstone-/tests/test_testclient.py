@@ -103,9 +103,17 @@ def test_device_alert_persists_and_errors_keep_their_contract(client, sqlite_eng
 		"device_type": "router",
 		"ip_address": "192.0.2.1",
 	}
-	created = client.post("/devices", json=device)
+	created = client.post(
+		"/devices", json=device, headers={"X-Request-ID": "register-router"},
+	)
 	assert created.status_code == 201
+	assert created.headers["X-Request-ID"] == "register-router"
 	assert created.json() == {**device, "status": "online"}
+	with Session(sqlite_engine) as session:
+		stored = session.get(DeviceRow, "router-01")
+		assert (stored.name, stored.device_type, stored.ip_address, stored.status) == (
+			"Router", "router", "192.0.2.1", "online",
+		)
 	duplicate = client.post("/devices", json=device)
 	assert duplicate.status_code == 409
 	assert duplicate.json() == {"detail": "Device 'router-01' already exists"}
@@ -145,3 +153,30 @@ def test_testclient_override_rolls_back_failed_alert(client, sqlite_engine, monk
 	with Session(sqlite_engine) as session:
 		assert session.get(DeviceRow, "router-01").status == "online"
 		assert session.scalars(select(AlertRow)).all() == []
+
+
+@pytest.mark.parametrize(
+	"field,value",
+	[
+		("name", ""),
+		("name", " \t "),
+		("device_type", "modem"),
+		("ip_address", "not-an-ip"),
+		("ip_address", "::1"),
+	],
+)
+def test_device_registration_rejects_invalid_fields(client, field, value):
+	device = {
+		"device_id": "router-invalid",
+		"name": "Router",
+		"device_type": "router",
+		"ip_address": "192.0.2.1",
+	}
+	response = client.post(
+		"/devices", json={**device, field: value},
+		headers={"X-Request-ID": "invalid-registration"},
+	)
+	assert response.status_code == 422
+	assert response.headers["X-Request-ID"] == "invalid-registration"
+	assert response.json()["detail"]
+	assert any(error["loc"] == ["body", field] for error in response.json()["detail"])

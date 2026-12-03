@@ -1,8 +1,9 @@
 from datetime import datetime
 from ipaddress import IPv4Address
+from typing import Annotated
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 
 DeviceType = Literal["router", "switch", "server"]
@@ -25,7 +26,7 @@ class DeviceCreate(BaseModel):
 	)
 
 	device_id: str
-	name: str
+	name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 	device_type: DeviceType
 	ip_address: IPv4Address
 	status: DeviceStatus = "online"
