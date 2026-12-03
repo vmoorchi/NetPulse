@@ -1,5 +1,11 @@
-import { useCallback, useEffect, useState } from 'react'
-import { createDevice, fetchDevices, type Device, type DeviceCreate } from './api'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  createDevice,
+  fetchDevices,
+  type Device,
+  type DeviceCreate,
+  type DeviceFilters,
+} from './api'
 import DeviceRegistrationForm from './DeviceRegistrationForm'
 import './App.css'
 
@@ -10,31 +16,39 @@ type DeviceState =
 
 function App() {
   const [state, setState] = useState<DeviceState>({ kind: 'loading' })
+  const [fullInventory, setFullInventory] = useState<Device[]>([])
+  const [filters, setFilters] = useState<DeviceFilters>({})
+  const [filterLoading, setFilterLoading] = useState(false)
+  const [filterError, setFilterError] = useState<string | null>(null)
+  const skipFirstFilterRequest = useRef(true)
   const [registrationOpen, setRegistrationOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [registrationError, setRegistrationError] = useState<string | null>(null)
   const [successMessage, setSuccessMessage] = useState<string | null>(null)
 
-  const refreshDevices = useCallback(async (signal?: AbortSignal) => {
+  const refreshDevices = useCallback(async (currentFilters: DeviceFilters) => {
     try {
-      const devices = await fetchDevices(signal)
+      const [allDevices, devices] = await Promise.all([
+        fetchDevices(),
+        fetchDevices(currentFilters),
+      ])
+      setFullInventory(allDevices)
       setState({ kind: 'loaded', devices })
+      setFilterError(null)
       return true
     } catch (error) {
-      if (!signal?.aborted) {
-        setState({
-          kind: 'error',
-          message: error instanceof Error ? error.message : 'An unexpected error occurred.',
-        })
-      }
+      setFilterError(error instanceof Error ? error.message : 'An unexpected error occurred.')
       return false
     }
   }, [])
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetchDevices(controller.signal)
-      .then((devices) => setState({ kind: 'loaded', devices }))
+    void fetchDevices({}, controller.signal)
+      .then((devices) => {
+        setFullInventory(devices)
+        setState({ kind: 'loaded', devices })
+      })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
           setState({
@@ -46,6 +60,38 @@ function App() {
     return () => controller.abort()
   }, [])
 
+  useEffect(() => {
+    if (skipFirstFilterRequest.current) {
+      skipFirstFilterRequest.current = false
+      return
+    }
+
+    const controller = new AbortController()
+    const timeout = window.setTimeout(() => {
+      setFilterLoading(true)
+      setFilterError(null)
+      void fetchDevices(filters, controller.signal)
+        .then((devices) => {
+          if (!controller.signal.aborted) setState({ kind: 'loaded', devices })
+        })
+        .catch((error: unknown) => {
+          if (!controller.signal.aborted) {
+            setFilterError(
+              error instanceof Error ? error.message : 'Unable to load matching devices.',
+            )
+          }
+        })
+        .finally(() => {
+          if (!controller.signal.aborted) setFilterLoading(false)
+        })
+    }, 250)
+
+    return () => {
+      window.clearTimeout(timeout)
+      controller.abort()
+    }
+  }, [filters])
+
   async function handleRegister(device: DeviceCreate) {
     setSubmitting(true)
     setRegistrationError(null)
@@ -54,7 +100,7 @@ function App() {
       const created = await createDevice(device)
       setRegistrationOpen(false)
       setSuccessMessage(`${created.name} was added successfully.`)
-      const refreshed = await refreshDevices()
+      const refreshed = await refreshDevices(filters)
       if (!refreshed) {
         setSuccessMessage(`${created.name} was added, but the inventory could not be refreshed.`)
       }
@@ -66,12 +112,13 @@ function App() {
   }
 
   const devices = state.kind === 'loaded' ? state.devices : []
-  const onlineCount = devices.filter((device) => device.status === 'online').length
+  const onlineCount = fullInventory.filter((device) => device.status === 'online').length
   const metrics = [
-    { label: 'Total Devices', value: devices.length, tone: 'total' },
+    { label: 'Total Devices', value: fullInventory.length, tone: 'total' },
     { label: 'Online Devices', value: onlineCount, tone: 'online' },
-    { label: 'Offline Devices', value: devices.length - onlineCount, tone: 'offline' },
+    { label: 'Offline Devices', value: fullInventory.length - onlineCount, tone: 'offline' },
   ]
+  const hasFilters = Boolean(filters.search?.trim() || filters.status || filters.device_type)
 
   return (
     <>
@@ -129,12 +176,75 @@ function App() {
               <div className="inventory-heading">
                 <div>
                   <h2 id="inventory-heading">Device inventory</h2>
-                  <p>All registered devices in your network.</p>
+                  <p>Search and filter registered devices.</p>
                 </div>
                 <span className="device-count">{devices.length} devices</span>
               </div>
+              <div className="inventory-filters" aria-label="Device search and filters">
+                <label className="search-field">
+                  Search
+                  <input
+                    type="search"
+                    value={filters.search ?? ''}
+                    onChange={(event) => {
+                      const search = event.target.value
+                      setFilters((current) => ({ ...current, search }))
+                    }}
+                    placeholder="Search name, IP, or device ID"
+                  />
+                </label>
+                <label>
+                  Status
+                  <select
+                    value={filters.status ?? ''}
+                    onChange={(event) => {
+                      const status = event.target.value as DeviceFilters['status']
+                      setFilters((current) => ({ ...current, status: status || undefined }))
+                    }}
+                  >
+                    <option value="">All statuses</option>
+                    <option value="online">Online</option>
+                    <option value="offline">Offline</option>
+                  </select>
+                </label>
+                <label>
+                  Device type
+                  <select
+                    value={filters.device_type ?? ''}
+                    onChange={(event) => {
+                      const deviceType = event.target.value as DeviceFilters['device_type']
+                      setFilters((current) => ({ ...current, device_type: deviceType || undefined }))
+                    }}
+                  >
+                    <option value="">All types</option>
+                    <option value="router">Router</option>
+                    <option value="switch">Switch</option>
+                    <option value="server">Server</option>
+                  </select>
+                </label>
+                <button
+                  className="button secondary clear-filters"
+                  type="button"
+                  disabled={!hasFilters && !filterLoading}
+                  onClick={() => setFilters({})}
+                >
+                  Clear filters
+                </button>
+              </div>
+              {filterError && (
+                <p className="filter-error" role="alert">
+                  Unable to refresh matching devices. {filterError}
+                </p>
+              )}
+              {filterLoading && (
+                <p className="filter-loading" role="status">Updating device results...</p>
+              )}
               {devices.length === 0 ? (
-                <p className="empty-state" role="status">No devices found.</p>
+                <p className="empty-state" role="status">
+                  {hasFilters
+                    ? 'No devices match your search and filters.'
+                    : 'No devices found. Add a device to get started.'}
+                </p>
               ) : (
                 <div className="table-scroll" tabIndex={0} role="region" aria-label="Device inventory table">
                   <table>

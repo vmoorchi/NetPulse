@@ -20,6 +20,13 @@
 .inventory-heading h2 { color: #133b6f; font-size: 20px; margin-bottom: 5px; }
 .inventory-heading p, .device-count { font-size: 14px; }
 .device-count { color: #52657b; white-space: nowrap; }
+.inventory-filters { display: grid; grid-template-columns: minmax(200px, 2fr) repeat(2, minmax(130px, 1fr)) auto; align-items: end; gap: 14px; padding: 0 24px 20px; }
+.inventory-filters label { display: grid; gap: 7px; color: #34445a; font-size: 13px; font-weight: 600; }
+.inventory-filters input, .inventory-filters select { width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid #bdc9d8; border-radius: 6px; color: #17243a; background: white; font: inherit; font-size: 14px; }
+.inventory-filters input::placeholder { color: #8794a5; }
+.clear-filters { white-space: nowrap; }
+.filter-loading { padding: 0 24px 14px; color: #52657b; font-size: 13px; }
+.filter-error { margin: 0 24px 14px; padding: 11px 13px; border: 1px solid #e9c2b6; border-radius: 6px; color: #8e3f29; background: #fff7f4; line-height: 1.45; }
 .table-scroll { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
 th { background: #f7f9fc; color: #52657b; font-size: 12px; letter-spacing: .04em; text-transform: uppercase; }
@@ -64,6 +71,10 @@ td { font-size: 14px; }
   .add-device-button { width: 100%; }
   .metrics { grid-template-columns: 1fr; gap: 12px; }
   .metric-card { padding: 18px; }
+  .inventory-filters { grid-template-columns: 1fr; padding: 0 16px 18px; gap: 12px; }
+  .clear-filters { width: 100%; }
+  .filter-loading { padding: 0 16px 12px; }
+  .filter-error { margin-right: 16px; margin-left: 16px; }
   .dialog-backdrop { align-items: start; padding: 14px; }
   .registration-dialog { margin: auto 0; padding: 22px; }
   .form-actions { flex-direction: column-reverse; }

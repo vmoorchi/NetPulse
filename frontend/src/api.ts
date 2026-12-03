@@ -10,6 +10,11 @@ export type Device = {
 }
 
 export type DeviceCreate = Omit<Device, 'status'> & { status?: DeviceStatus }
+export type DeviceFilters = {
+  search?: string
+  status?: DeviceStatus
+  device_type?: DeviceType
+}
 
 function isDevice(value: unknown): value is Device {
   if (typeof value !== 'object' || value === null) return false
@@ -69,8 +74,16 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   return body
 }
 
-export async function fetchDevices(signal?: AbortSignal): Promise<Device[]> {
-  const data = await request('/api/devices', { signal })
+export async function fetchDevices(
+  filters: DeviceFilters = {},
+  signal?: AbortSignal,
+): Promise<Device[]> {
+  const params = new URLSearchParams()
+  if (filters.search?.trim()) params.set('search', filters.search.trim())
+  if (filters.status) params.set('status', filters.status)
+  if (filters.device_type) params.set('device_type', filters.device_type)
+  const query = params.size > 0 ? `?${params.toString()}` : ''
+  const data = await request(`/api/devices${query}`, { signal })
   if (!Array.isArray(data) || !data.every(isDevice)) {
     throw new Error('The server returned an invalid device list.')
   }

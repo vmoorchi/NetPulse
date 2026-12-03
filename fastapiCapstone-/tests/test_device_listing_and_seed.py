@@ -58,6 +58,46 @@ def test_listing_filters_search_and_pagination(client):
 	).json()] == ["device-64"]
 
 
+def test_listing_filters_all_device_types_status_and_empty_search(client):
+	created = client.post("/devices", json={
+		"device_id": "server-test",
+		"name": "Searchable server",
+		"device_type": "server",
+		"ip_address": "198.51.100.10",
+		"status": "offline",
+	})
+	assert created.status_code == 201
+
+	for device_type in ("router", "switch", "server"):
+		response = client.get("/devices", params={"device_type": device_type})
+		assert response.status_code == 200
+		assert response.json()
+		assert all(device["device_type"] == device_type for device in response.json())
+
+	for device_status in ("online", "offline"):
+		response = client.get("/devices", params={"status": device_status})
+		assert response.status_code == 200
+		assert response.json()
+		assert all(device["status"] == device_status for device in response.json())
+
+	combined = client.get(
+		"/devices",
+		params={
+			"search": "SEARCHABLE",
+			"status": "offline",
+			"device_type": "server",
+		},
+		headers={"X-Request-ID": "combined-filter"},
+	)
+	assert combined.status_code == 200
+	assert combined.headers["X-Request-ID"] == "combined-filter"
+	assert [device["device_id"] for device in combined.json()] == ["server-test"]
+
+	empty = client.get("/devices", params={"search": "does-not-exist"})
+	assert empty.status_code == 200
+	assert empty.json() == []
+
+
 @pytest.mark.parametrize("params", [
 	{"limit": 0}, {"limit": 101}, {"offset": -1},
 	{"status": "unknown"}, {"device_type": "unknown"},
