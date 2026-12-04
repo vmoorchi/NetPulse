@@ -24,7 +24,7 @@ class DeviceCreate(BaseModel):
 		}
 	)
 
-	device_id: str
+	device_id: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=128)]
 	name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 	device_type: DeviceType
 	ip_address: IPv4Address
@@ -95,3 +95,5 @@ class AlertResponse(BaseModel):
 
 class HealthResponse(BaseModel):
 	status: Literal["ok"]
+
+

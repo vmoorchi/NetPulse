@@ -16,7 +16,7 @@ from app.logging_config import device_id_fingerprint
 
 
 @pytest.fixture
-def application_database(sqlite_engine, monkeypatch):
+def application_database(sqlite_engine, monkeypatch, test_admin_auth):
 	monkeypatch.setattr(database, "SessionLocal", sessionmaker(bind=sqlite_engine))
 	monkeypatch.setattr(main, "engine", sqlite_engine)
 

@@ -1,6 +1,9 @@
 import structlog
-from fastapi import APIRouter, Depends, Query, status
+from typing import Annotated
 
+from fastapi import APIRouter, Depends, Path, Query, status
+
+from app.auth import get_current_user, require_admin
 from app.dependencies import get_device_service
 from app.logging_config import device_id_fingerprint
 from app.models import (
@@ -10,7 +13,11 @@ from app.services.device_service import DeviceService
 from app.services.probe import simulate_device_probe
 
 
-router = APIRouter(prefix="/devices", tags=["devices"])
+router = APIRouter(
+	prefix="/devices",
+	tags=["devices"],
+	dependencies=[Depends(get_current_user)],
+)
 logger = structlog.get_logger("netpulse.devices")
 
 
@@ -18,6 +25,7 @@ logger = structlog.get_logger("netpulse.devices")
 	"",
 	response_model=DeviceResponse,
 	status_code=status.HTTP_201_CREATED,
+	dependencies=[Depends(require_admin)],
 	responses={409: {"description": "A device with this ID already exists"}},
 )
 def register_device(
@@ -36,7 +44,7 @@ def list_devices(
 	service: DeviceService = Depends(get_device_service),
 	status: DeviceStatus | None = None,
 	device_type: DeviceType | None = None,
-	search: str | None = None,
+	search: Annotated[str | None, Query(max_length=128)] = None,
 	limit: int | None = Query(default=None, ge=1, le=100),
 	offset: int | None = Query(default=None, ge=0),
 ) -> list[DeviceResponse]:
@@ -56,7 +64,7 @@ def get_device_summary(
 	responses={404: {"description": "Device not found"}},
 )
 def get_device(
-	device_id: str,
+	device_id: Annotated[str, Path(min_length=1, max_length=128)],
 	service: DeviceService = Depends(get_device_service),
 ) -> DeviceResponse:
 	return service.get_device(device_id)
@@ -67,7 +75,7 @@ def get_device(
 	responses={404: {"description": "Device not found"}},
 )
 async def probe_device(
-	device_id: str,
+	device_id: Annotated[str, Path(min_length=1, max_length=128)],
 	service: DeviceService = Depends(get_device_service),
 ) -> dict[str, str | bool]:
 	service.get_device(device_id)
@@ -77,10 +85,11 @@ async def probe_device(
 @router.patch(
 	"/{device_id}/status",
 	response_model=DeviceResponse,
+	dependencies=[Depends(require_admin)],
 	responses={404: {"description": "Device not found"}},
 )
 def update_device_status(
-	device_id: str,
+	device_id: Annotated[str, Path(min_length=1, max_length=128)],
 	status_update: StatusUpdate,
 	service: DeviceService = Depends(get_device_service),
 ) -> DeviceResponse:

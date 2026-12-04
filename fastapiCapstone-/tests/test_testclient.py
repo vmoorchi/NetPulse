@@ -25,7 +25,7 @@ def log_stream() -> Iterator[io.StringIO]:
 
 
 @pytest.fixture
-def client(sqlite_engine, monkeypatch, log_stream) -> Iterator[TestClient]:
+def client(sqlite_engine, monkeypatch, log_stream, test_admin_auth) -> Iterator[TestClient]:
 	test_sessions = sessionmaker(bind=sqlite_engine)
 	monkeypatch.setattr(main, "engine", sqlite_engine)
 	netpulse_logger = logging.getLogger("netpulse")

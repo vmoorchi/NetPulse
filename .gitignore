@@ -5,3 +5,6 @@ __pycache__/
 netpulse.db
 netpulse.db-*
 submissions/
+.env
+.env.*
+!.env.example

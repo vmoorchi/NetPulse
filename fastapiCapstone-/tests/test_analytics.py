@@ -11,7 +11,7 @@ from app.db.models import AlertRow, DeviceRow
 
 
 @pytest.fixture
-def client(sqlite_engine, monkeypatch):
+def client(sqlite_engine, monkeypatch, test_admin_auth):
 	monkeypatch.setattr(database, "SessionLocal", sessionmaker(bind=sqlite_engine))
 	monkeypatch.setattr(main, "engine", sqlite_engine)
 	with TestClient(main.app) as test_client:

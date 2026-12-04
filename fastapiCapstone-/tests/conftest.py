@@ -5,6 +5,8 @@ import pytest
 from sqlalchemy import URL, create_engine
 from sqlalchemy.engine import Engine
 
+from app import main
+from app.auth import get_current_user
 from app.db.database import Base
 from app.db.models import AlertRow, DeviceRow
 
@@ -20,3 +22,18 @@ def sqlite_engine(tmp_path: Path) -> Iterator[Engine]:
 		yield engine
 	finally:
 		engine.dispose()
+
+
+@pytest.fixture
+def test_admin_auth():
+	previous = main.app.dependency_overrides.get(get_current_user)
+	main.app.dependency_overrides[get_current_user] = lambda: type(
+		"TestAdmin", (), {"id": 1, "username": "test-admin", "role": "admin", "is_active": True}
+	)()
+	try:
+		yield
+	finally:
+		if previous is None:
+			main.app.dependency_overrides.pop(get_current_user, None)
+		else:
+			main.app.dependency_overrides[get_current_user] = previous

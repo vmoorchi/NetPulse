@@ -5,3 +5,6 @@ pydantic
 pytest
 SQLAlchemy>=2,<3
 structlog
+PyJWT>=2.10
+pwdlib[argon2]>=0.2
+python-dotenv>=1.0

@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
-from sqlalchemy import DateTime, Index, String, TypeDecorator
+from sqlalchemy import CheckConstraint, DateTime, Index, String, TypeDecorator
 from sqlalchemy.engine import Dialect
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy.types import TypeEngine
@@ -57,3 +57,19 @@ class AlertRow(Base):
 	device_id: Mapped[str] = mapped_column(String)
 	message: Mapped[str] = mapped_column(String)
 	timestamp: Mapped[datetime] = mapped_column(AlertTimestamp())
+
+
+class UserRow(Base):
+	__tablename__ = "users"
+	__table_args__ = (
+		CheckConstraint("role IN ('admin', 'viewer')", name="ck_users_role"),
+	)
+
+	id: Mapped[int] = mapped_column(primary_key=True)
+	username: Mapped[str] = mapped_column(String, unique=True, index=True)
+	hashed_password: Mapped[str] = mapped_column(String)
+	role: Mapped[str] = mapped_column(String(16))
+	is_active: Mapped[bool] = mapped_column(default=True)
+	created_at: Mapped[datetime] = mapped_column(
+		AlertTimestamp(), default=lambda: datetime.now(timezone.utc)
+	)
